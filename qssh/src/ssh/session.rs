@@ -69,8 +69,66 @@ impl SshTarget {
         args.push("-o".into());
         args.push("ControlMaster=no".into());
 
+        // 首次连接（known_hosts 里还没有该主机）时自动接受并记录主机密钥，
+        // 即 TOFU，不再弹出 "Are you sure you want to continue connecting" 确认。
+        //
+        // 原因：一旦启用 AskPass（SSH_ASKPASS_REQUIRE=force，见
+        // `ssh/spawn.rs::configure_askpass`），OpenSSH 会把这条主机密钥确认也交给
+        // AskPass 助手，而助手只回答密码类提示、对其它提示直接报错退出，
+        // ssh 会把它的失败当成「用户拒绝」，于是首次连接必然得到
+        // "Host key verification failed."。
+        //
+        // accept-new 只放宽「未知主机」，已记录过的密钥仍严格校验：
+        // 密钥变更时会照常告警并拒绝连接，不会被静默接受。
+        args.push("-o".into());
+        args.push("StrictHostKeyChecking=accept-new".into());
+
         args.push(self.hostname.clone());
         args
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+
+    use super::SshTarget;
+
+    fn sample_target() -> SshTarget {
+        SshTarget::from_user_at_host("root@example.com", 2222)
+    }
+
+    #[test]
+    fn host_key_checking_is_tofu_but_still_enforced() {
+        let args = sample_target().build_ssh_args();
+        assert!(
+            args.windows(2)
+                .any(|w| w[0] == "-o" && w[1] == "StrictHostKeyChecking=accept-new"),
+            "首次连接应自动记录主机密钥，否则 AskPass 会吞掉确认提示: {args:?}"
+        );
+        assert!(
+            !args.iter().any(|a| a == "StrictHostKeyChecking=no"),
+            "不应完全跳过主机密钥校验: {args:?}"
+        );
+    }
+
+    #[test]
+    fn hostname_is_last_argument() {
+        // build_ssh_args_with_pty() 依赖主机名是最后一个非 '-' 参数来插入 -tt
+        let args = sample_target().build_ssh_args();
+        assert_eq!(args.last().map(String::as_str), Some("example.com"));
+    }
+
+    #[test]
+    fn keeps_port_key_and_user() {
+        let mut target = sample_target();
+        target.identity_file = Some(PathBuf::from("~/.ssh/id_ed25519"));
+        let args = target.build_ssh_args();
+        assert!(args.windows(2).any(|w| w[0] == "-l" && w[1] == "root"));
+        assert!(args.windows(2).any(|w| w[0] == "-p" && w[1] == "2222"));
+        assert!(args
+            .windows(2)
+            .any(|w| w[0] == "-i" && w[1].ends_with("id_ed25519")));
     }
 }
 

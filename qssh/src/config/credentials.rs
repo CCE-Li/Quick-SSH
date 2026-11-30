@@ -64,7 +64,12 @@ pub fn handle_askpass_request() -> Result<bool> {
 
     let prompt = std::env::args().nth(1).unwrap_or_default();
     if !is_secret_prompt(&prompt) {
-        bail!("OpenSSH 当前请求的不是登录密码，Quick-SSH 未自动填写");
+        // AskPass 只会回填登录密码：私钥口令（passphrase）需要 ssh-agent，
+        // 主机指纹确认则由 StrictHostKeyChecking=accept-new 自动处理。
+        bail!(
+            "OpenSSH 请求的不是登录密码，Quick-SSH 未自动填写：{}（私钥口令请先用 ssh-add 载入）",
+            prompt.trim()
+        );
     }
 
     let alias = std::env::var(ASKPASS_ALIAS_ENV).context("AskPass 请求缺少主机别名")?;

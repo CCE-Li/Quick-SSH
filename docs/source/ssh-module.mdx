@@ -54,7 +54,7 @@ pub struct SshTarget {
 
 ```rust
 // 示例输出
-["-l", "root", "-p", "2222", "-i", "~/.ssh/id_rsa", "-o", "ControlMaster=no", "example.com"]
+["-l", "root", "-p", "2222", "-i", "~/.ssh/id_rsa", "-o", "ControlMaster=no", "-o", "StrictHostKeyChecking=accept-new", "example.com"]
 ```
 
 参数规则：
@@ -65,6 +65,7 @@ pub struct SshTarget {
 | port != 22 | `-p <port>` | 指定端口 |
 | 有 identity_file | `-i <path>` | 指定密钥文件（自动展开 `~`） |
 | 始终 | `-o ControlMaster=no` | 禁用连接复用，确保新连接 |
+| 始终 | `-o StrictHostKeyChecking=accept-new` | 首次连接自动记录主机密钥（TOFU），已记录的密钥仍严格校验 |
 
 ### 目标解析
 
@@ -113,7 +114,13 @@ start_interactive_session()
 | `QSSH_ASKPASS_ALIAS` | 当前主机别名 |
 | `DISPLAY` | 缺失时设置为 `qssh-askpass` |
 
-OpenSSH 仍按自身顺序优先尝试密钥和 ssh-agent。AskPass 入口只返回登录密码，不处理私钥口令或首次连接的主机指纹确认。
+OpenSSH 仍按自身顺序优先尝试密钥和 ssh-agent。AskPass 入口只返回登录密码，不处理私钥口令。
+
+> `SSH_ASKPASS_REQUIRE=force` 会让 OpenSSH 把**所有**提示都交给 AskPass，包括首次连接的
+> 主机指纹确认。AskPass 对非密码提示直接报错退出，ssh 会把它当成「用户拒绝」，
+> 表现为 `Host key verification failed.`。因此 `build_ssh_args()` 始终追加
+> `-o StrictHostKeyChecking=accept-new`：未知主机密钥自动写入 `known_hosts`（TOFU），
+> 已记录的密钥仍严格校验，密钥变更照常告警并拒绝连接。
 
 ### 跨平台终端 Raw 模式
 
