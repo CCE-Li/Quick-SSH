@@ -2,7 +2,7 @@
 # https://github.com/microsoft/winget-pkgs
 
 PackageIdentifier: CCE-Li.Quick-SSH
-PackageVersion: 2.0.4
+PackageVersion: 2.0.5
 PackageLocale: en-US
 Publisher: CCE-Li
 PublisherUrl: https://github.com/CCE-Li
@@ -25,8 +25,8 @@ Tags:
 Installers:
   - Architecture: x64
     InstallerType: zip
-    InstallerUrl: https://github.com/CCE-Li/Quick-SSH/releases/download/v2.0.4/qssh-x86_64-windows.zip
-    InstallerSha256: "18ba146df32045191766307875abe4dbd0f3b9fe031d1b01033b299926217cae"
+    InstallerUrl: https://github.com/CCE-Li/Quick-SSH/releases/download/v2.0.5/qssh-x86_64-windows.zip
+    InstallerSha256: "786cc517db39aac48ff6a8aae4ed363766336418f236b298c3da6302f18c6153"
     NestedInstallerType: portable
     NestedInstallerFiles:
       - RelativeFilePath: qssh.exe
@@ -38,4 +38,3 @@ Installers:
       - qssh-uploader
 ManifestType: installer
 ManifestVersion: 1.6.0
-

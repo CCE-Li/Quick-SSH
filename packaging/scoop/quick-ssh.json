@@ -1,30 +1,30 @@
 {
-    "version": "2.0.4",
-    "description": "Quick-SSH - Docker-style SSH connection manager with TUI",
-    "homepage": "https://github.com/CCE-Li/Quick-SSH",
-    "license": "MIT",
-    "extract_dir": "qssh-x86_64-windows",
-    "architecture": {
-        "64bit": {
-            "url": "https://github.com/CCE-Li/Quick-SSH/releases/download/v2.0.4/qssh-x86_64-windows.zip",
-            "hash": "sha256:18ba146df32045191766307875abe4dbd0f3b9fe031d1b01033b299926217cae"
-        }
-    },
-    "bin": [
-        "qssh.exe",
-        "qssh-uploader.exe"
-    ],
-    "checkver": {
-        "github": "CCE-Li/Quick-SSH"
-    },
-    "autoupdate": {
-        "architecture": {
-            "64bit": {
-                "url": "https://github.com/CCE-Li/Quick-SSH/releases/download/v$version/qssh-x86_64-windows.zip",
-                "hash": {
-                    "url": "$baseurl/qssh-x86_64-windows.zip.sha256"
-                }
-            }
-        }
+  "version": "2.0.5",
+  "description": "Quick-SSH - Docker-style SSH connection manager with TUI",
+  "homepage": "https://github.com/CCE-Li/Quick-SSH",
+  "license": "MIT",
+  "extract_dir": "qssh-x86_64-windows",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/CCE-Li/Quick-SSH/releases/download/v2.0.4/qssh-x86_64-windows.zip",
+      "hash": "sha256:786cc517db39aac48ff6a8aae4ed363766336418f236b298c3da6302f18c6153"
     }
+  },
+  "bin": [
+    "qssh.exe",
+    "qssh-uploader.exe"
+  ],
+  "checkver": {
+    "github": "CCE-Li/Quick-SSH"
+  },
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/CCE-Li/Quick-SSH/releases/download/v$version/qssh-x86_64-windows.zip",
+        "hash": {
+          "url": "$baseurl/qssh-x86_64-windows.zip.sha256"
+        }
+      }
+    }
+  }
 }

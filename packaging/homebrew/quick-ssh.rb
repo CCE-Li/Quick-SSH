@@ -19,17 +19,17 @@ class QuickSsh < Formula
   desc "🚀 Quick-SSH - Docker-style SSH connection manager with TUI (Rust native binary)"
   homepage "https://github.com/CCE-Li/Quick-SSH"
   license "MIT"
-  version "2.0.4"
+  version "2.0.5"
 
   depends_on :macos
 
   on_macos do
     if Hardware::CPU.intel?
-      url "https://github.com/CCE-Li/Quick-SSH/releases/download/v2.0.4/qssh-x86_64-macos.tar.gz"
-      sha256 "8ed5118a6ecdb082bedb926a553bba53a2ab7d1734325fa12fd6dc9966975896"
+      url "https://github.com/CCE-Li/Quick-SSH/releases/download/v2.0.5/qssh-x86_64-macos.tar.gz"
+      sha256 "261ead49c351b25ab8d25ff88eca1a71dca7f1774dbfbb7ee3d0b1d9be2e4798"
     elsif Hardware::CPU.arm?
-      url "https://github.com/CCE-Li/Quick-SSH/releases/download/v2.0.4/qssh-aarch64-macos.tar.gz"
-      sha256 "c783d05a2c6b53371df12edd5478feb5e25e7117176ecbd2682e7d5f9bc2eafb"
+      url "https://github.com/CCE-Li/Quick-SSH/releases/download/v2.0.5/qssh-aarch64-macos.tar.gz"
+      sha256 "d0edf40fd57e460d465a9cf3c2b1d95073c6bdc8571ef8e24ae3bf952e05d960"
     end
   end
 
@@ -42,4 +42,3 @@ class QuickSsh < Formula
     assert_match "qssh", shell_output("#{bin}/qssh --version")
   end
 end
-
