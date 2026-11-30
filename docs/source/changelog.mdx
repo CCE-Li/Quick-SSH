@@ -12,6 +12,8 @@ keywords:
 
 ## 未发布（main 分支）
 
+## v2.0.5
+
 ### 新增
 
 - **Dashboard 监控工作台**：12 个可自定义组件（CPU / 内存 / 磁盘 / 网络 / Docker / 进程 / 服务 / 文件 / 日志 / 系统信息 / 终端 / AI Agent），内置多套 Profile，支持鼠标拖动布局
@@ -26,6 +28,12 @@ keywords:
 
 - 拖拽上传改用独立 `qssh-uploader` 进程，逐个文件顺序 SCP 上传并显示原生进度
 - `~/.qsshrc` 设置接入 Web 界面
+
+### 修复
+
+- 首次连接新主机时 AskPass 会把主机指纹确认一并接管，导致 `Host key verification failed`；现按 TOFU 自动记录新主机密钥，已记录的密钥仍严格校验、密钥变更照常拒绝
+- `qssh-uploader` 首次上传到新主机同样失败的问题
+- AskPass 遇到非密码提示时输出原始提示内容，并提示私钥口令改用 `ssh-add` 载入
 
 ## v2.0.4
 
