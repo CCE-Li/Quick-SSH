@@ -250,8 +250,9 @@ fn handle_test(w: &mut TcpStream, req: &Request) {
     let mut config = load_agent_config();
     let body: Value = serde_json::from_slice(&req.body).unwrap_or(Value::Null);
     if let Some(v) = body["provider"].as_str() {
-        if ProviderKind::from_str(v).is_some() {
-            config.provider = v.to_string();
+        // 归一化：别名（google / volcengine / openai-compatible …）按预设 id 处理
+        if let Some(id) = crate::agent::provider::canonical_provider_id(v) {
+            config.provider = id.to_string();
         }
     }
     if let Some(v) = body["base_url"].as_str() {
@@ -275,8 +276,11 @@ fn handle_test(w: &mut TcpStream, req: &Request) {
     match chat(&provider_config, &[ping], "") {
         Ok(reply) => {
             let elapsed_ms = start.elapsed().as_millis();
-            // 连接成功后自动拉取模型列表（失败不影响主结果）
-            let models = list_models(&provider_config).ok();
+            // 连接成功后自动拉取模型列表（失败不影响主结果，但要告知原因）
+            let (models, models_error) = match list_models(&provider_config) {
+                Ok(models) => (models, None),
+                Err(e) => (Vec::new(), Some(e.to_string())),
+            };
             let _ = write_json(
                 w,
                 200,
@@ -284,7 +288,8 @@ fn handle_test(w: &mut TcpStream, req: &Request) {
                     "ok": true,
                     "elapsed_ms": elapsed_ms,
                     "reply": truncate(&reply.text, 200),
-                    "models": models.unwrap_or_default(),
+                    "models": models,
+                    "models_error": models_error,
                 }),
             );
         }

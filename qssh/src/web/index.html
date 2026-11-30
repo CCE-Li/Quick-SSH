@@ -418,6 +418,8 @@ async function testGroup(div, g, btn) {
       if (data.models && data.models.length) {
         renderModelList(data.models);
         lines += '\n\n📋 已获取 ' + data.models.length + ' 个模型，可点击 Model 输入框选择：\n' + data.models.join(', ');
+      } else if (data.models_error) {
+        lines += '\n\n⚠ 模型列表获取失败（连接本身正常，可手动填写模型名）：\n' + data.models_error;
       } else {
         lines += '\n\n（未获取到模型列表，可手动填写模型名）';
       }

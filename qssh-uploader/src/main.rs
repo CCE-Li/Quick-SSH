@@ -167,6 +167,10 @@ fn upload_via_scp(args: &UploadArgs) -> Result<()> {
     }
     // 禁用连接共享，避免与现有 SSH 会话冲突
     cmd.arg("-o").arg("ControlMaster=no");
+    // 首次上传时自动接受并记录主机密钥（TOFU）：AskPass 被强制启用后
+    // 无法回答主机指纹确认，否则会以 "Host key verification failed" 失败。
+    // 已记录的密钥仍严格校验，密钥变更照常拒绝。
+    cmd.arg("-o").arg("StrictHostKeyChecking=accept-new");
     if let Some(ref alias) = args.alias {
         configure_scp_askpass(&mut cmd, alias);
     }
