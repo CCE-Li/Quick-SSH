@@ -276,8 +276,11 @@ fn handle_test(w: &mut TcpStream, req: &Request) {
     match chat(&provider_config, &[ping], "") {
         Ok(reply) => {
             let elapsed_ms = start.elapsed().as_millis();
-            // 连接成功后自动拉取模型列表（失败不影响主结果）
-            let models = list_models(&provider_config).ok();
+            // 连接成功后自动拉取模型列表（失败不影响主结果，但要告知原因）
+            let (models, models_error) = match list_models(&provider_config) {
+                Ok(models) => (models, None),
+                Err(e) => (Vec::new(), Some(e.to_string())),
+            };
             let _ = write_json(
                 w,
                 200,
@@ -285,7 +288,8 @@ fn handle_test(w: &mut TcpStream, req: &Request) {
                     "ok": true,
                     "elapsed_ms": elapsed_ms,
                     "reply": truncate(&reply.text, 200),
-                    "models": models.unwrap_or_default(),
+                    "models": models,
+                    "models_error": models_error,
                 }),
             );
         }

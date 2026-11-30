@@ -281,27 +281,36 @@ fn chat_openai(
         .args(["-d", &body])
         .arg(&url);
 
-    let output = command
-        .output()
-        .map_err(|e| ProviderError::Spawn(e.to_string()))?;
-
-    if !output.status.success() {
-        return Err(ProviderError::Http(curl_error(
-            output.status.code(),
-            &output.stderr,
-        )));
-    }
-
-    let text = String::from_utf8_lossy(&output.stdout);
+    let text = run_curl(command)?;
     let parsed: serde_json::Value = serde_json::from_str(&text)
         .map_err(|e| ProviderError::Parse(format!("JSON 解析失败: {e}")))?;
 
-    let choice = &parsed["choices"][0];
+    let payload = openai_payload(&parsed).ok_or_else(|| {
+        ProviderError::Parse(format!(
+            "响应不是 OpenAI 兼容格式（缺少 choices）: {}",
+            truncate_body(&text)
+        ))
+    })?;
+    let choice = &payload["choices"][0];
     let content = choice["message"]["content"]
         .as_str()
         .ok_or_else(|| ProviderError::Parse(missing_content_error(choice)))?;
 
     Ok(build_reply(content))
+}
+
+/// 定位 OpenAI 兼容响应主体。
+///
+/// 标准格式把 `choices` 放在顶层；部分网关（sub2api 系）会再包一层
+/// `{"data": {...}, "success": true}`，此时取内层的 `data`。
+fn openai_payload(parsed: &serde_json::Value) -> Option<&serde_json::Value> {
+    if parsed["choices"].is_array() {
+        Some(parsed)
+    } else if parsed["data"]["choices"].is_array() {
+        Some(&parsed["data"])
+    } else {
+        None
+    }
 }
 
 /// 诊断“响应缺少 content”：附带 finish_reason 与 message 结构线索。
@@ -472,24 +481,13 @@ fn chat_ollama_http(
 
     let mut command = Command::new("curl");
     command
-        .args(["-sS", "-f", "-m", &config.timeout_secs.to_string()])
+        .args(curl_https_args(config.timeout_secs))
         .args(["-X", "POST"])
         .args(["-H", "Content-Type: application/json"])
         .args(["-d", &body])
         .arg(&url);
 
-    let output = command
-        .output()
-        .map_err(|e| ProviderError::Spawn(e.to_string()))?;
-
-    if !output.status.success() {
-        return Err(ProviderError::Http(curl_error(
-            output.status.code(),
-            &output.stderr,
-        )));
-    }
-
-    let text = String::from_utf8_lossy(&output.stdout);
+    let text = run_curl(command)?;
     let parsed: serde_json::Value = serde_json::from_str(&text)
         .map_err(|e| ProviderError::Parse(format!("JSON 解析失败: {e}")))?;
 
@@ -526,18 +524,7 @@ fn list_models_openai(config: &ProviderConfig) -> Result<Vec<String>, ProviderEr
         .args(["-H", &format!("Authorization: Bearer {}", api_key)])
         .arg(&url);
 
-    let output = command
-        .output()
-        .map_err(|e| ProviderError::Spawn(e.to_string()))?;
-
-    if !output.status.success() {
-        return Err(ProviderError::Http(curl_error(
-            output.status.code(),
-            &output.stderr,
-        )));
-    }
-
-    let text = String::from_utf8_lossy(&output.stdout);
+    let text = run_curl(command)?;
     let parsed: serde_json::Value = serde_json::from_str(&text)
         .map_err(|e| ProviderError::Parse(format!("JSON 解析失败: {e}")))?;
 
@@ -566,22 +553,9 @@ fn list_models_ollama(config: &ProviderConfig) -> Result<Vec<String>, ProviderEr
     let url = format!("{}/api/tags", base.trim_end_matches('/'));
 
     let mut command = Command::new("curl");
-    command
-        .args(["-sS", "-f", "-m", &config.timeout_secs.to_string()])
-        .arg(&url);
+    command.args(curl_https_args(config.timeout_secs)).arg(&url);
 
-    let output = command
-        .output()
-        .map_err(|e| ProviderError::Spawn(e.to_string()))?;
-
-    if !output.status.success() {
-        return Err(ProviderError::Http(curl_error(
-            output.status.code(),
-            &output.stderr,
-        )));
-    }
-
-    let text = String::from_utf8_lossy(&output.stdout);
+    let text = run_curl(command)?;
     let parsed: serde_json::Value = serde_json::from_str(&text)
         .map_err(|e| ProviderError::Parse(format!("JSON 解析失败: {e}")))?;
 
@@ -625,19 +599,80 @@ fn build_reply(content: &str) -> ChatReply {
 /// 构建 HTTPS curl 基础参数：
 /// - `-sS`：静默成功输出，但失败时保留 curl 的 stderr 诊断信息
 ///   （此前用 `-s` 会把 curl 35 等具体错误完全吞掉）
-/// - `-f`：HTTP 4xx/5xx 时以非零退出码失败（并把错误响应体写入 stderr），
-///   避免把网关的错误 JSON 当成成功响应解析（否则会报误导性的“响应缺少 content”）
 /// - `--ssl-no-revoke`：Windows Schannel 后端禁用证书吊销检查。
 ///   吊销检查在受限网络 / 代理下失败是 curl 35（`CURLE_SSL_CONNECT_ERROR`）
 ///   的最常见根因，禁用后证书链验证仍由 Schannel 完成。
+///
+/// 刻意不用 `-f`：`-f` 会让 curl 丢弃 4xx/5xx 的响应体，只留下
+/// `(22) The requested URL returned error: 404`，于是网关真正的原因
+/// （如“模型不存在”“余额不足”）永远看不到。HTTP 状态码与响应体改由
+/// [`run_curl`] 通过 `-w` 取回并解析。
 fn curl_https_args(timeout_secs: u64) -> Vec<String> {
     vec![
         "-sS".to_string(),
-        "-f".to_string(),
         "-m".to_string(),
         timeout_secs.to_string(),
         "--ssl-no-revoke".to_string(),
     ]
+}
+
+/// 状态码标记：curl `-w` 追加在响应体末尾，用不可见控制字符分隔，
+/// 避免与 JSON 响应体本身混淆。
+const HTTP_STATUS_MARKER: &str = "\u{1}__HTTP_STATUS__:";
+
+/// 执行 curl 并返回响应体；HTTP 4xx/5xx 时把状态码与响应体一起作为错误返回。
+fn run_curl(mut command: Command) -> Result<String, ProviderError> {
+    command
+        .args(["-w", &format!("{HTTP_STATUS_MARKER}%{{http_code}}")])
+        .arg("-o")
+        .arg("-");
+    let output = command
+        .output()
+        .map_err(|e| ProviderError::Spawn(e.to_string()))?;
+
+    if !output.status.success() {
+        return Err(ProviderError::Http(curl_error(
+            output.status.code(),
+            &output.stderr,
+        )));
+    }
+
+    let raw = String::from_utf8_lossy(&output.stdout).to_string();
+    let (body, status) = match raw.rsplit_once(HTTP_STATUS_MARKER) {
+        Some((body, status)) => (body, status.trim().parse::<u16>().ok()),
+        None => (raw.as_str(), None),
+    };
+    let status = status.unwrap_or(0);
+    if status >= 400 {
+        return Err(ProviderError::Http(http_status_error(status, body)));
+    }
+    Ok(body.to_string())
+}
+
+/// 格式化 HTTP 错误：状态码 + 网关返回的响应体（截断，避免撑爆 UI）。
+fn http_status_error(status: u16, body: &str) -> String {
+    let detail = body.trim();
+    let hint = match status {
+        401 | 403 => "；鉴权失败（请检查 API Key 是否正确、是否有权限）",
+        404 => "；资源不存在（通常是模型名或 Base URL 路径不对）",
+        429 => "；请求过于频繁或余额不足",
+        _ => "",
+    };
+    if detail.is_empty() {
+        format!("HTTP 状态码 {status}{hint}")
+    } else {
+        format!("HTTP 状态码 {status}{hint}: {}", truncate_body(detail))
+    }
+}
+
+/// 截断响应体，保留可诊断的前半部分
+fn truncate_body(text: &str) -> String {
+    const MAX: usize = 500;
+    if text.chars().count() <= MAX {
+        text.to_string()
+    } else {
+        format!("{}…", text.chars().take(MAX).collect::<String>())
+    }
 }
 
 /// 格式化 curl 失败错误，附带常见退出码诊断提示。
@@ -912,9 +947,59 @@ mod tests {
     fn curl_https_args_includes_no_revoke_and_show_errors() {
         let args = curl_https_args(30);
         assert!(args.iter().any(|a| a == "-sS"));
-        assert!(args.iter().any(|a| a == "-f"));
         assert!(args.iter().any(|a| a == "--ssl-no-revoke"));
         assert!(args.iter().any(|a| a == "30"));
+        // 不能用 -f：它会吞掉 4xx/5xx 的响应体，只剩 curl 22
+        assert!(!args.iter().any(|a| a == "-f"), "不应使用 -f");
+    }
+
+    #[test]
+    fn http_status_error_includes_body_and_hint() {
+        let msg = http_status_error(404, r#"{"error":{"message":"model not found"}}"#);
+        assert!(msg.contains("404"), "{msg}");
+        assert!(msg.contains("model not found"), "{msg}");
+        assert!(msg.contains("模型名"), "{msg}");
+    }
+
+    #[test]
+    fn http_status_error_handles_empty_body() {
+        let msg = http_status_error(401, "  ");
+        assert!(msg.contains("401"), "{msg}");
+        assert!(msg.contains("API Key"), "{msg}");
+    }
+
+    #[test]
+    fn http_status_error_truncates_long_body() {
+        let body = "x".repeat(2000);
+        let msg = http_status_error(500, &body);
+        assert!(msg.chars().count() < 700, "响应体应被截断");
+        assert!(msg.ends_with('…'), "{msg}");
+    }
+
+    #[test]
+    fn openai_payload_reads_standard_shape() {
+        let parsed = json!({
+            "choices": [{ "message": { "content": "OK" } }]
+        });
+        let payload = openai_payload(&parsed).expect("标准格式应被识别");
+        assert_eq!(payload["choices"][0]["message"]["content"], "OK");
+    }
+
+    /// sub2api 系网关把标准响应包在 `{"data": …, "success": true}` 里
+    #[test]
+    fn openai_payload_reads_wrapped_data_shape() {
+        let parsed = json!({
+            "success": true,
+            "data": { "choices": [{ "message": { "content": "OK" } }] }
+        });
+        let payload = openai_payload(&parsed).expect("包装格式应被识别");
+        assert_eq!(payload["choices"][0]["message"]["content"], "OK");
+    }
+
+    #[test]
+    fn openai_payload_rejects_unknown_shape() {
+        let parsed = json!({ "error": { "message": "nope" } });
+        assert!(openai_payload(&parsed).is_none());
     }
 
     #[test]
