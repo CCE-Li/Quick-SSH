@@ -7,7 +7,7 @@
   "architecture": {
     "64bit": {
       "url": "https://github.com/CCE-Li/Quick-SSH/releases/download/v2.0.4/qssh-x86_64-windows.zip",
-      "hash": "sha256:786cc517db39aac48ff6a8aae4ed363766336418f236b298c3da6302f18c6153"
+      "hash": "sha256:39ca48274400ddf71f063fd1d8eebf60cbe00672a8188823d7d6ae07f0ef7ad3"
     }
   },
   "bin": [

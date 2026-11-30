@@ -26,7 +26,7 @@ Installers:
   - Architecture: x64
     InstallerType: zip
     InstallerUrl: https://github.com/CCE-Li/Quick-SSH/releases/download/v2.0.5/qssh-x86_64-windows.zip
-    InstallerSha256: "786cc517db39aac48ff6a8aae4ed363766336418f236b298c3da6302f18c6153"
+    InstallerSha256: "39ca48274400ddf71f063fd1d8eebf60cbe00672a8188823d7d6ae07f0ef7ad3"
     NestedInstallerType: portable
     NestedInstallerFiles:
       - RelativeFilePath: qssh.exe

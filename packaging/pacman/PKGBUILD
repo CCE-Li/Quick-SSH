@@ -21,7 +21,7 @@ depends=('glibc' 'openssh')
 provides=('quick-ssh')
 conflicts=('quick-ssh')
 source=("$url/releases/download/v$pkgver/qssh-x86_64-linux.tar.gz")
-sha256sums=('1c073ee02f50f554f8eadf28a38b8760ca20473485e7d724c7eb022ad153ff3e')
+sha256sums=('11bd31ab9cf5b3277b2d9e7be566dbc7497fdb2ae7737fe69596414f3e6609f6')
 # 注: 发布前请从 Release 的 SHA256SUMS 中获取真实哈希值替换 SKIP
 
 package() {

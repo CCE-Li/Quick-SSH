@@ -26,10 +26,10 @@ class QuickSsh < Formula
   on_macos do
     if Hardware::CPU.intel?
       url "https://github.com/CCE-Li/Quick-SSH/releases/download/v2.0.5/qssh-x86_64-macos.tar.gz"
-      sha256 "261ead49c351b25ab8d25ff88eca1a71dca7f1774dbfbb7ee3d0b1d9be2e4798"
+      sha256 "0332c771e455a9ffe1b24a424f5a306999a1207945e4249f02837aa5219f70c3"
     elsif Hardware::CPU.arm?
       url "https://github.com/CCE-Li/Quick-SSH/releases/download/v2.0.5/qssh-aarch64-macos.tar.gz"
-      sha256 "d0edf40fd57e460d465a9cf3c2b1d95073c6bdc8571ef8e24ae3bf952e05d960"
+      sha256 "494a9a9673f585d734637c0b706b61fbc4567fce3eacfe150013c96a652293af"
     end
   end
 
