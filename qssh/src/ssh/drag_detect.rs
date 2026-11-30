@@ -217,6 +217,7 @@ pub fn detect_drag_files(text: &str) -> Option<Vec<PathBuf>> {
 }
 
 #[cfg(not(windows))]
+#[allow(dead_code)] // Unix 端拖拽上传尚未接入，保留实现但暂无调用方
 pub fn detect_drag_files(text: &str) -> Option<Vec<PathBuf>> {
     parse_unix_drag(text)
 }

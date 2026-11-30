@@ -298,6 +298,12 @@ pub struct App {
     pub main_split_weight: u16,
     /// 主界面分隔线拖动中（记录起始权重，None = 未在拖动）
     pub main_split_drag: Option<u16>,
+    /// 最近一次已知的终端尺寸（列, 行）
+    ///
+    /// 无 TTY（CI、输出被重定向）时 `crossterm::terminal::size()` 会失败，
+    /// 几何计算随之退化为 0；这里缓存事件循环每轮查询到的尺寸，
+    /// 测试也可以直接注入固定值。
+    terminal_size: (u16, u16),
 }
 
 impl App {
@@ -400,6 +406,7 @@ impl App {
             split_drag: None,
             main_split_weight,
             main_split_drag: None,
+            terminal_size: (0, 0),
         }
     }
 
@@ -743,6 +750,21 @@ impl App {
         self.main_split_drag = None;
     }
 
+    /// 记录最新终端尺寸（事件循环每轮调用；测试可注入固定值）
+    pub fn set_terminal_size(&mut self, width: u16, height: u16) {
+        self.terminal_size = (width, height);
+    }
+
+    /// 当前终端区域：优先使用已缓存的尺寸，未知时回退到 crossterm 查询
+    fn terminal_area(&self) -> ratatui::layout::Rect {
+        let (w, h) = if self.terminal_size.0 > 0 && self.terminal_size.1 > 0 {
+            self.terminal_size
+        } else {
+            crossterm::terminal::size().unwrap_or((0, 0))
+        };
+        terminal_area_from_size(w, h)
+    }
+
     /// 开始拖动分隔线：命中主界面或 Dashboard 布局中的分隔线则记录拖动状态
     fn start_split_drag(&mut self, col: u16, row: u16) {
         // Dashboard 视图下，Terminal / AgentOps 模式同样允许拖动分隔线；
@@ -755,7 +777,7 @@ impl App {
         }
         // 主界面（主机列表 / 详情）：命中垂直分隔线 → 记录左栏起始权重
         if self.view == View::HostList {
-            let area = terminal_area();
+            let area = self.terminal_area();
             let boundary = main_split_boundary(self.main_split_weight, area.width);
             let on_line = col == boundary.saturating_sub(1) || col == boundary;
             if on_line {
@@ -773,7 +795,7 @@ impl App {
         else {
             return;
         };
-        let area = terminal_area();
+        let area = self.terminal_area();
         let Some((path, pivot)) = crate::tui::dashboard::layout::hit_test_divider(
             &profile.layout,
             area,
@@ -792,7 +814,7 @@ impl App {
     fn move_split_drag(&mut self, col: u16, row: u16) {
         // 主界面分隔线拖动：按列位置换算左栏权重
         if let Some(start) = self.main_split_drag {
-            let area = terminal_area();
+            let area = self.terminal_area();
             if area.width == 0 {
                 return;
             }
@@ -805,6 +827,8 @@ impl App {
             Some(drag) => (drag.path.clone(), drag.pivot, drag.fixed.clone()),
             None => return,
         };
+        // 终端区域要先算好：下面会可变借用 dashboard_config
+        let area = self.terminal_area();
         let Some(profile) = self
             .dashboard_config
             .profiles
@@ -812,7 +836,6 @@ impl App {
         else {
             return;
         };
-        let area = terminal_area();
         let Some((node, split_area, _)) =
             crate::tui::dashboard::layout::split_metrics(&mut profile.layout, area, &path)
         else {
@@ -2980,9 +3003,8 @@ fn run_ping_check(hostname: &str, port: u16) -> (bool, Option<String>) {
 
 /// 当前 Dashboard 渲染区域（以 0,0 为原点；与 mouse.rs 的坐标系约定一致）。
 /// 主体位于 1 行标题栏与 1 行状态栏之间，与 ui.rs 渲染及鼠标命中保持一致。
-fn terminal_area() -> ratatui::layout::Rect {
-    let (w, h) = crossterm::terminal::size().unwrap_or((0, 0));
-    ratatui::layout::Rect::new(0, 1, w, h.saturating_sub(2))
+fn terminal_area_from_size(width: u16, height: u16) -> ratatui::layout::Rect {
+    ratatui::layout::Rect::new(0, 1, width, height.saturating_sub(2))
 }
 
 /// 主界面左栏（主机列表）宽度权重对应的垂直分隔线 x 坐标（绝对终端列）
@@ -3191,9 +3213,12 @@ mod tests {
         app.view = View::HostList;
         app.mode = Mode::Normal;
         app.main_split_drag = Some(50);
-        // 拖动到第 70 列（假设终端宽 100 → 权重 70），应用后应 clamp 在 20..80
+        // 注入固定终端尺寸：无 TTY 的环境（CI）下 crossterm 查询会失败，
+        // 几何退化成 0 会让拖动逻辑直接返回，测试就失去意义。
+        app.set_terminal_size(100, 30);
+        // 拖动到第 70 列（终端宽 100 → 权重 70），应用后应 clamp 在 20..80
         app.apply(Action::MoveSplitDrag { col: 70, row: 5 });
-        assert!(app.main_split_weight >= 20 && app.main_split_weight <= 80);
+        assert_eq!(app.main_split_weight, 70);
         // 拖到极端左（col=2）应 clamp 到 20
         app.apply(Action::MoveSplitDrag { col: 2, row: 5 });
         assert_eq!(app.main_split_weight, 20);

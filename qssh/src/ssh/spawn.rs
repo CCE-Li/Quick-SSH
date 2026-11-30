@@ -23,6 +23,8 @@ use std::time::Duration;
 
 use anyhow::{Context, Result};
 
+// 拖拽检测仅在 Windows 的拖拽会话中使用；Unix 上用继承的 stdin 直接交互
+#[cfg(windows)]
 use super::drag_detect::detect_drag_files;
 use super::session::SshTarget;
 use crate::config::credentials;
@@ -59,7 +61,9 @@ pub fn start_interactive_session(
     start_openssh_session(target, extra_args, use_saved_password, drag_enabled)
 }
 
-#[cfg_attr(windows, allow(unused_variables))]
+// Unix 下 SSH 自己管理终端，`drag_enabled` 不参与分支判断（仅 Windows 的
+// 拖拽会话使用），因此只在非 Windows 平台放行未使用变量告警。
+#[cfg_attr(not(windows), allow(unused_variables))]
 fn start_openssh_session(
     target: &SshTarget,
     extra_args: &[String],

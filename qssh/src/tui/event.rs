@@ -94,6 +94,11 @@ fn run_event_loop(mut terminal: DefaultTerminal, app: &mut App) -> Result<()> {
         app.sync_monitor_sections();
 
         // Render
+        // 先缓存终端尺寸：无 TTY（输出被重定向）时 crossterm 查询会失败，
+        // 拖拽/命中测试需要确定值，否则几何退化为 0。
+        if let Ok((width, height)) = crossterm::terminal::size() {
+            app.set_terminal_size(width, height);
+        }
         terminal.draw(|frame| render(frame, app))?;
 
         let tick_rate = event_tick_rate(app.has_active_animation_at(Instant::now()));

@@ -189,11 +189,12 @@ pub fn parse_tool_call(text: &str) -> Option<ToolCall> {
     let trimmed = text.trim();
     let (name_part, args_part) = if let Some(stripped) = trimmed.strip_prefix("tool:") {
         split_on_separator(stripped, |c| c == ' ')
-    } else if let Some(open) = trimmed.find('(') {
+    } else {
+        // 无 `tool:` 前缀时按 `name(arg, ...)` 解析；缺括号即不是工具调用，
+        // 用 `?` 直接表达这一分支，避免 clippy::question_mark 告警。
+        let open = trimmed.find('(')?;
         let close = trimmed.rfind(')')?;
         (trimmed[..open].trim(), trimmed[open + 1..close].trim())
-    } else {
-        return None;
     };
 
     let tool = match_tool_name(name_part)?;
