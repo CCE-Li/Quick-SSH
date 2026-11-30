@@ -81,10 +81,12 @@ TUI 编辑器中的 **Password** 字段使用操作系统提供的安全存储�
 
 凭据以服务名 `quick-ssh` 和主机别名为键保存。编辑主机别名时凭据会迁移，删除主机时会同步清理。密码不会出现在 `~/.ssh/config`、导出 JSON 或日志中。
 
-连接时，Quick-SSH 将自身配置为 OpenSSH 的 AskPass 程序。OpenSSH 仍会优先尝试密钥和 ssh-agent；只有提示登录密码时才会读取对应别名的凭据。私钥口令、主机指纹确认和其他交互提示不会被自动处理。
+连接时，Quick-SSH 将自身配置为 OpenSSH 的 AskPass 程序。OpenSSH 仍会优先尝试密钥和 ssh-agent；只有提示登录密码时才会读取对应别名的凭据。私钥口令不会被自动填写。
+
+主机密钥按 TOFU（首次使用即信任）处理：`~/.ssh/config` 之外，Quick-SSH 给 `ssh` / `scp` 追加了 `-o StrictHostKeyChecking=accept-new`，首次连接会把新主机密钥写入 `known_hosts`；已记录的密钥若发生变化，OpenSSH 仍会拒绝连接。
 
 <Callout title="首次连接">
-  首次连接新主机时，请先执行 `ssh <主机别名>` 并手动核对、确认主机指纹。
+  首次连接新主机时无需手动确认指纹，密钥会自动记录到 `known_hosts`。这只会放宽「未知主机」；已记录密钥的变更依旧会被拒绝，可通过 `ssh-keygen -R <主机>` 清除后重连。
 </Callout>
 
 ## 程序设置 (~/.qsshrc)
@@ -103,6 +105,9 @@ Quick-SSH 为程序行为设置预留了 `~/.qsshrc` 文件。该文件使用 JS
   <Property name="upload_concurrency" type="usize" default="3">
     文件上传并发数
   </Property>
+  <Property name="connect_animation" type="String" default="donut">
+    嵌入式终端连接加载动画：`donut`（甜甜圈）/ `spinner`（旋转字符）
+  </Property>
   <Property name="ssh_config_path" type="Option<PathBuf>" default="null">
     自定义 SSH 配置路径，为 null 时使用默认路径
   </Property>
@@ -115,12 +120,13 @@ Quick-SSH 为程序行为设置预留了 `~/.qsshrc` 文件。该文件使用 JS
   "default_port": 22,
   "ping_timeout_secs": 5,
   "upload_concurrency": 3,
+  "connect_animation": "donut",
   "ssh_config_path": null
 }
 ```
 
 <Note>
-  `~/.qsshrc` 的三个字段可通过 [Web 界面](/webui) 的「程序设置」分组编辑，其中 `ping_timeout_secs` 已用于 TUI 的 Ping 检测。`ssh_config_path` 当前仍为预留字段。
+  `~/.qsshrc` 的字段可通过 [Web 界面](/webui) 的「程序设置」分组编辑：`ping_timeout_secs` 用于 TUI 的 Ping 检测，`connect_animation` 控制嵌入式终端的连接动画（未知取值回退为 `donut`）。`ssh_config_path` 当前仍为预留字段。
 </Note>
 
 ## AI Agent 配置 (agent.json)

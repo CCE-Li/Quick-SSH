@@ -139,7 +139,7 @@ pub struct SshConfig {
 | `move_password(old_alias, new_alias)` | 修改主机别名时迁移密码 |
 | `handle_askpass_request()` | 处理 OpenSSH 对当前 qssh 进程的 AskPass 调用 |
 
-AskPass 子进程通过 `QSSH_ASKPASS_ACTIVE=1` 和 `QSSH_ASKPASS_ALIAS` 识别请求。仅包含 `password`、`密码` 或 `口令` 的提示会被响应；私钥口令和主机指纹确认会被拒绝，避免错误自动回答安全提示。
+AskPass 子进程通过 `QSSH_ASKPASS_ACTIVE=1` 和 `QSSH_ASKPASS_ALIAS` 识别请求。仅包含 `password`、`密码` 或 `口令` 的提示会被响应；私钥口令等其它提示会被拒绝并在报错里带上原始提示内容，避免错误自动回答安全提示。主机指纹确认不依赖 AskPass——`SshTarget::build_ssh_args()` 会追加 `-o StrictHostKeyChecking=accept-new`，由 OpenSSH 自行完成 TOFU 记录。
 
 <Note>
   密码独立于 `SshConfig`，不会写入 SSH 配置、序列化到导出 JSON 或由 parser/writer 处理。

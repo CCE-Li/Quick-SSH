@@ -91,7 +91,7 @@ gh repo create CCE-Li/homebrew-quick-ssh --public
 git clone https://github.com/CCE-Li/homebrew-quick-ssh.git
 cp packaging/homebrew/quick-ssh.rb homebrew-quick-ssh/Formula/
 cd homebrew-quick-ssh
-git add . && git commit -m "Add quick-ssh v2.0.4"
+git add . && git commit -m "Add quick-ssh v2.0.5"
 git push
 ```
 
@@ -138,7 +138,7 @@ makepkg --printsrcinfo > .SRCINFO
 
 # 3. 提交
 git add PKGBUILD .SRCINFO
-git commit -m "Update quick-ssh to v2.0.4"
+git commit -m "Update quick-ssh to v2.0.5"
 git push
 ```
 
@@ -155,7 +155,7 @@ paru -S quick-ssh
 ## APT (Debian/Ubuntu)
 
 <Callout title="渠道状态">
-  APT 目前仅有打包配置。v2.0.4 Release 不包含 `.deb`，不能直接执行下方安装命令。
+  APT 目前仅有打包配置。v2.0.5 Release 不包含 `.deb`，不能直接执行下方安装命令。
 </Callout>
 
 ### 配置位置
@@ -167,16 +167,16 @@ paru -S quick-ssh
 ```bash
 # 构建 .deb 包（需要 Linux 环境或 Docker）
 cd packaging/apt
-make VERSION=2.0.4
+make VERSION=2.0.5
 
-# 产物: quick-ssh_2.0.4_amd64.deb
+# 产物: quick-ssh_2.0.5_amd64.deb
 # 将 .deb 上传到 GitHub Release 的 Assets 中
 ```
 
 ### 用户安装
 
 ```bash
-sudo dpkg -i quick-ssh_2.0.4_amd64.deb
+sudo dpkg -i quick-ssh_2.0.5_amd64.deb
 ```
 
 ---

@@ -22,6 +22,7 @@ TUI 模块位于 [`qssh/src/tui/`](/qssh/src/tui/)，采用事件驱动架构，
 tui/
 ├── mod.rs        # 模块声明
 ├── action.rs     # Action / Mode / View 枚举
+├── animation.rs  # 视图过渡与动画节奏
 ├── app.rs        # 应用状态与业务逻辑
 ├── event.rs      # 事件循环
 ├── keymap.rs     # 键盘映射 + Mode 标签/提示
@@ -35,6 +36,7 @@ tui/
     ├── layout.rs # 布局引擎与分隔线拖拽
     ├── widgets.rs# WidgetModule trait 与组件渲染
     ├── palette.rs# 命令面板
+    ├── donut.rs  # 连接加载动画（donut.c 移植）
     └── ui.rs     # 工作台渲染、终端/Agent 面板、动画
 ```
 
@@ -136,6 +138,7 @@ while app.running:
 | `layout.rs` | 布局引擎与分隔线拖拽数学（`hit_test_divider`、`apply_split_resize`） |
 | `widgets.rs` | `WidgetModule` trait 与组件渲染（真实快照或占位文本） |
 | `palette.rs` | 命令面板动作表 `PALETTE_ACTIONS` 与筛选 |
+| `donut.rs` | 连接加载动画：donut.c 的 ASCII 甜甜圈帧生成，面板过窄时回退 spinner |
 | `ui.rs` | 工作台渲染、终端/Agent 面板、连接动画与待机动画 |
 
 ## editor.rs — 表单

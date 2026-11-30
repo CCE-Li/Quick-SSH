@@ -39,15 +39,15 @@ GitHub Actions 自动构建
 
 ```toml
 [workspace.package]
-version = "2.0.4"  # 示例：发布 v2.0.4
+version = "2.0.5"  # 示例：发布 v2.0.5
 ```
 
 ### 步骤 2：提交并打标签
 
 ```bash
 git add .
-git commit -m "chore: release v2.0.4"
-git tag v2.0.4
+git commit -m "chore: release v2.0.5"
+git tag v2.0.5
 git push && git push --tags
 ```
 
@@ -119,7 +119,7 @@ cp LICENSE README.md dist/qssh-x86_64-windows/
 cd dist && zip -r qssh-x86_64-windows.zip qssh-x86_64-windows/
 
 # 3. 创建 GitHub Release
-gh release create v2.0.4 dist/*.zip dist/*.tar.gz --generate-notes
+gh release create v2.0.5 dist/*.zip dist/*.tar.gz --generate-notes
 
 # 4. 更新 packaging 配置
 .\scripts\update-packaging.ps1

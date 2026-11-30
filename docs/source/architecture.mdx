@@ -47,7 +47,7 @@ quick-ssh/
 │       ├── agent/               # AI 运维助手
 │       │   ├── mod.rs           # AgentRunner 运行循环
 │       │   ├── config.rs        # agent.json
-│       │   ├── provider.rs      # OpenAI / OpenCode Go / Ollama
+│       │   ├── provider.rs      # 供应商预设与调用（OpenAI / DeepSeek / Gemini / 豆包 / Command Code / OpenCode Go / Ollama）
 │       │   ├── tools.rs         # 工具注册表
 │       │   ├── permissions.rs   # 权限与危险等级
 │       │   └── timeline.rs
@@ -64,9 +64,10 @@ quick-ssh/
 │       │   ├── term.rs          # 嵌入式终端（portable-pty + vt100）
 │       │   ├── mouse.rs         # 鼠标事件映射
 │       │   ├── ui.rs            # 渲染逻辑
+│       │   ├── animation.rs     # 视图过渡与动画节奏（含加载动画帧）
 │       │   ├── widgets.rs       # 自定义组件（弹窗等）
 │       │   ├── editor.rs        # 主机/Agent 编辑表单
-│       │   └── dashboard/       # 工作台：布局引擎、组件、命令面板
+│       │   └── dashboard/       # 工作台：布局引擎、组件、命令面板、连接动画（donut.rs）
 │       └── cmd/                 # CLI 子命令实现
 │           ├── ps.rs, add.rs, rm.rs, connect.rs
 │           ├── export.rs, import.rs, help.rs
@@ -205,7 +206,7 @@ Workspace 共享的依赖包括：`tokio`、`serde`、`clap`、`ratatui`、`cros
 
 ### 4. 密码与 SSH 配置分离
 
-密码不写入 `~/.ssh/config`，而是使用 `keyring` crate 保存到 Windows Credential Manager、macOS Keychain 或 Linux Secret Service/keyutils。凭据以主机别名为键，并在主机重命名或删除时同步迁移或清理。AskPass 只响应登录密码提示，不自动处理私钥口令与主机指纹确认。
+密码不写入 `~/.ssh/config`，而是使用 `keyring` crate 保存到 Windows Credential Manager、macOS Keychain 或 Linux Secret Service/keyutils。凭据以主机别名为键，并在主机重命名或删除时同步迁移或清理。AskPass 只响应登录密码提示，不自动填写私钥口令；主机密钥则通过 `-o StrictHostKeyChecking=accept-new` 以 TOFU 方式自动记录，避免 `force` 模式下的 AskPass 吞掉首次连接确认。
 
 ### 5. Config 模块类型/解析/渲染分离
 

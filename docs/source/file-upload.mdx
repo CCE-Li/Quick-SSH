@@ -83,6 +83,7 @@ qssh-uploader --alias mysrv --host 192.168.1.100 --user root --port 22 \
 ### 功能介绍
 
 - **顺序上传**：逐个文件通过 `scp` 传输，进度由 `scp` 原生显示（继承控制台，因此能检测到 TTY）
+- **首次连接自动信任**：`scp` 同样带上 `-o StrictHostKeyChecking=accept-new`，首次上传到新主机时会自动记录主机密钥（已记录密钥的变更仍会被拒绝）
 - **逐文件结果**：每个文件完成后打印成功 / 失败，最后汇总成功数与总耗时
 - **防闪退设计**：启动时延迟 300ms 等待控制台初始化；panic hook 循环等待 Enter，确保窗口不闪退
 - **错误日志**：错误日志写入 `%TEMP%\qssh-uploader.log`

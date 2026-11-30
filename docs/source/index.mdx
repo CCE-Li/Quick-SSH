@@ -14,7 +14,7 @@ keywords:
 **Quick-SSH** 是一个跨平台 SSH 连接管理工具，提供 **TUI 界面**与 **Docker 风格 CLI** 双模式操作，并内置 **服务器监控工作台**、**嵌入式终端** 与 **AI 运维助手**。基于 Rust 实现，无需 Node.js 运行时，即下即用。
 
 <Callout title="项目状态">
-  当前版本为 Quick-SSH v2.0.4。项目支持 Windows / Linux / macOS 三大平台，并维护 Scoop、WinGet、Homebrew、AUR 和 APT 打包配置。
+  当前版本为 Quick-SSH v2.0.5。项目支持 Windows / Linux / macOS 三大平台，并维护 Scoop、WinGet、Homebrew、AUR 和 APT 打包配置。
 </Callout>
 
 ## 核心特性
@@ -30,10 +30,10 @@ keywords:
     可自定义布局的监控工作台，展示 CPU / 内存 / 磁盘 / 网络 / 进程 / Docker / 服务等实时指标。
   </Card>
   <Card title="嵌入式终端" icon="SquareTerminal">
-    在 TUI 内直接使用 SSH 会话（PTY + vt100），配合 Ctrl+B 前缀键打开运维面板，无需离开工作台。
+    在 TUI 内直接使用 SSH 会话（PTY + vt100），配合 Ctrl+B 前缀键打开运维面板；连接时显示甜甜圈加载动画，无需离开工作台。
   </Card>
   <Card title="AI 运维助手" icon="Bot">
-    用自然语言驱动远程命令与巡检，内置 17 个工具与四级权限，危险操作需确认，支持 OpenAI / OpenCode / Ollama。
+    用自然语言驱动远程命令与巡检，内置 17 个工具与四级权限，危险操作需确认，内置 OpenAI / DeepSeek / Gemini / 豆包 / Command Code / OpenCode Go / Ollama 等供应商预设。
   </Card>
   <Card title="本地 Web 界面" icon="Globe">
     `qssh web` 启动本地 WebUI，用表单方式编辑 Agent、程序与 Dashboard 设置，并可测试模型连通性。
@@ -51,6 +51,10 @@ keywords:
     单一二进制文件，无外部运行时依赖，高性能低内存，跨平台编译。
   </Card>
 </CardGroup>
+
+<Callout title="v2.0.5 更新">
+  新增 Dashboard 监控工作台（12 个组件 + 多套 Profile）、嵌入式终端、运维面板、AI Agent 与本地 Web 界面；修复首次连接新主机时 `Host key verification failed` 的问题（现在按 TOFU 自动记录主机密钥，已记录密钥仍严格校验）。完整清单见 [变更日志](/changelog)。
+</Callout>
 
 ## 快速导航
 

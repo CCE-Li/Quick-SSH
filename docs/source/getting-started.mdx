@@ -78,7 +78,7 @@ qssh web            # 默认 http://127.0.0.1:17890
 编辑已有主机时，密码留空表示保留原值，输入 `!clear` 表示删除。删除主机时，对应密码也会同步清理。连接时仍由系统 OpenSSH 优先尝试密钥和 ssh-agent，只有出现登录密码提示时才通过 AskPass 自动填写。
 
 <Callout title="首次连接">
-  首次连接新主机时，请先运行 `ssh <主机别名>` 并核对、确认主机指纹。Quick-SSH 不会自动回答主机指纹或私钥口令提示。
+  首次连接新主机时，Quick-SSH 会以 TOFU 方式自动记录主机密钥（`StrictHostKeyChecking=accept-new`），无需手动确认指纹；但已记录过的密钥若发生变化，OpenSSH 仍会拒绝连接。私钥口令不会被自动填写，请先用 `ssh-add` 载入。
 </Callout>
 
 ## CLI 命令操作
